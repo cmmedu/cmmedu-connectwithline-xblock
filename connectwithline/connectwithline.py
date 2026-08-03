@@ -2,10 +2,12 @@
 # -*- coding: utf-8 -*-
 """Bloque une con una linea"""
 
+import re
+
 import pkg_resources
 
 from xblock.core import XBlock
-from xblock.fields import String, Scope
+from xblock.fields import String, Scope, Dict, Integer, Float
 from xblock.fragment import Fragment
 from xblockutils.resources import ResourceLoader
 
@@ -26,17 +28,131 @@ class ConnectWithLineXBlock(XBlock):
         display_name="Texto superior columna izquierda",
         help="Texto que se mostrará en la parte superior de la columna izquierda.",
         scope=Scope.settings,
-        default="Valor de x"
+        default="Columna I"
     )
 
     right_column_text = String(
         display_name="Texto superior columna derecha",
         help="Texto que se mostrará en la parte superior de la columna derecha.",
         scope=Scope.settings,
-        default="Imagen y"
+        default="Columna II"
     )
 
-    editable_fields = ('display_name', 'left_column_text', 'right_column_text')
+    left_items = Dict(
+        display_name="Elementos columna izquierda",
+        help="Elementos de la columna izquierda. El contenido puede incluir HTML.",
+        scope=Scope.settings,
+        default={
+            "0": {"content": "celda I 1"},
+            "1": {"content": "celda I 2"},
+            "2": {"content": "celda I 3"},
+            "3": {"content": "celda I 4"},
+        }
+    )
+
+    right_items = Dict(
+        display_name="Elementos columna derecha",
+        help="Elementos de la columna derecha. El contenido puede incluir HTML.",
+        scope=Scope.settings,
+        default={
+            "0": {"content": "celda II 1"},
+            "1": {"content": "celda II 2"},
+            "2": {"content": "celda II 3"},
+            "3": {"content": "celda II 4"},
+        }
+    )
+
+    connect_color = String(
+        display_name="Color de conexión",
+        help="Color de las líneas y celdas mientras el estudiante conecta elementos, antes de calificar. Formato hexadecimal, por ejemplo #2c7be5.",
+        scope=Scope.settings,
+        default="#2c7be5"
+    )
+
+    correct_color = String(
+        display_name="Color de conexión correcta",
+        help="Color de las líneas y celdas para las conexiones correctas después de calificar. Formato hexadecimal, por ejemplo #27ae60.",
+        scope=Scope.settings,
+        default="#27ae60"
+    )
+
+    wrong_color = String(
+        display_name="Color de conexión incorrecta",
+        help="Color de las líneas y celdas para las conexiones incorrectas después de calificar. Formato hexadecimal, por ejemplo #e74c3c.",
+        scope=Scope.settings,
+        default="#e74c3c"
+    )
+
+    correct_connections = Dict(
+        display_name="Conexiones correctas",
+        help="Para cada índice de la columna izquierda (0, 1, 2...), el índice de la columna derecha con el que debe conectarse.",
+        scope=Scope.settings,
+        default={"0": 0, "1": 1, "2": 2, "3": 3}
+    )
+
+    user_connections = Dict(
+        default={},
+        scope=Scope.user_state,
+        help="Conexiones guardadas del último intento del estudiante."
+    )
+
+    score = Float(
+        default=0.0,
+        scope=Scope.user_state,
+    )
+
+    attempts = Integer(
+        display_name='Intentos',
+        help='Cuántas veces el estudiante ha intentado responder',
+        default=0,
+        values={'min': 0},
+        scope=Scope.user_state,
+    )
+
+    max_attempts = Integer(
+        display_name='Nro. de Intentos',
+        help='Entero que representa cuántas veces se puede responder el problema, 0 para intentos ilimitados',
+        default=0,
+        values={'min': 0},
+        scope=Scope.settings,
+    )
+
+    weight = Integer(
+        display_name='Peso',
+        help='Entero que representa el peso del problema',
+        default=1,
+        values={'min': 0},
+        scope=Scope.settings,
+    )
+
+    has_score = True
+    icon_class = "problem"
+
+    editable_fields = (
+        'display_name', 'left_column_text', 'right_column_text',
+        'left_items', 'right_items', 'weight', 'max_attempts',
+        'connect_color', 'correct_color', 'wrong_color',
+    )
+
+    @staticmethod
+    def normalize_color(value, default):
+        """
+        Returns a safe #rgb or #rrggbb color, or `default` if `value` isn't a valid hex color.
+        """
+        candidate = str(value).strip() if value is not None else ''
+        if re.match(r'^#[0-9a-fA-F]{3}$', candidate) or re.match(r'^#[0-9a-fA-F]{6}$', candidate):
+            return candidate
+        return default
+
+    def _evaluate_connections(self, connections):
+        """
+        Compara las conexiones dadas contra las respuestas correctas, indice por indice.
+        """
+        correct_connections = {str(key): int(value) for key, value in self.correct_connections.items()}
+        return {
+            left_index: (left_index in correct_connections and correct_connections[left_index] == right_index)
+            for left_index, right_index in connections.items()
+        }
 
     def resource_string(self, path):
         """Handy helper for getting resources from our kit."""
@@ -49,6 +165,7 @@ class ConnectWithLineXBlock(XBlock):
             initialize_js_func,
             additional_css=[],
             additional_js=[],
+            json_args=None,
     ):
         """
         Create a fragment for display.
@@ -58,19 +175,45 @@ class ConnectWithLineXBlock(XBlock):
             fragment.add_css(self.resource_string(item))
         for item in additional_js:
             fragment.add_javascript(self.resource_string(item))
-        fragment.initialize_js(initialize_js_func)
+        if json_args is not None:
+            fragment.initialize_js(initialize_js_func, json_args=json_args)
+        else:
+            fragment.initialize_js(initialize_js_func)
         return fragment
 
     def student_view(self, context=None):
         """
         Vista estudiante.
         """
+        texto_intentos = ''
+        no_mas_intentos = False
+        if self.max_attempts and self.max_attempts > 0:
+            texto_intentos = "Ha realizado " + str(self.attempts) + " de " + str(self.max_attempts)
+            texto_intentos += " intento" if self.max_attempts == 1 else " intentos"
+            if self.attempts >= self.max_attempts:
+                no_mas_intentos = True
+
+        indicator_class = 'correct' if self.score >= 1.0 else 'incorrect' if self.attempts > 0 else 'unanswered'
+
+        connection_results = {}
+        if self.attempts > 0:
+            connection_results = self._evaluate_connections(self.user_connections)
+
         template = loader.render_django_template(
             'public/html/connectwithline.html',
             context={
                 'display_name': self.display_name,
                 'left_column_text': self.left_column_text,
                 'right_column_text': self.right_column_text,
+                'left_items': self.left_items,
+                'right_items': self.right_items,
+                'sublocation': str(self.location).split('@')[-1],
+                'score': self.score,
+                'attempts': self.attempts,
+                'max_attempts': self.max_attempts,
+                'texto_intentos': texto_intentos,
+                'no_mas_intentos': no_mas_intentos,
+                'indicator_class': indicator_class,
             },
             i18n_service=self.runtime.service(self, 'i18n'),
         )
@@ -83,6 +226,16 @@ class ConnectWithLineXBlock(XBlock):
             additional_js=[
                 'public/js/connectwithline.js',
             ],
+            json_args={
+                'user_connections': self.user_connections,
+                'connection_results': connection_results,
+                'score': self.score,
+                'attempts': self.attempts,
+                'max_attempts': self.max_attempts,
+                'connect_color': self.normalize_color(self.connect_color, '#2c7be5'),
+                'correct_color': self.normalize_color(self.correct_color, '#27ae60'),
+                'wrong_color': self.normalize_color(self.wrong_color, '#e74c3c'),
+            },
         )
         # createjs is not bundled with the block; jQuery is already provided by the LMS.
         fragment.add_javascript_url('https://code.createjs.com/createjs-2015.11.26.min.js')
@@ -92,6 +245,15 @@ class ConnectWithLineXBlock(XBlock):
         """
         Vista de edición en Studio.
         """
+        answer_key = []
+        for key, item in self.left_items.items():
+            right_index = self.correct_connections.get(key)
+            answer_key.append({
+                'key': key,
+                'content': item.get('content', ''),
+                'correct_right_index': right_index if right_index is not None else '',
+            })
+
         studio_context = {
             'display_name': {
                 'value': self.display_name,
@@ -108,6 +270,42 @@ class ConnectWithLineXBlock(XBlock):
                 'display_name': self.fields['right_column_text'].display_name,
                 'help': self.fields['right_column_text'].help,
             },
+            'left_items': {
+                'value': self.left_items,
+                'display_name': self.fields['left_items'].display_name,
+                'help': self.fields['left_items'].help,
+            },
+            'right_items': {
+                'value': self.right_items,
+                'display_name': self.fields['right_items'].display_name,
+                'help': self.fields['right_items'].help,
+            },
+            'weight': {
+                'value': self.weight,
+                'display_name': self.fields['weight'].display_name,
+                'help': self.fields['weight'].help,
+            },
+            'max_attempts': {
+                'value': self.max_attempts,
+                'display_name': self.fields['max_attempts'].display_name,
+                'help': self.fields['max_attempts'].help,
+            },
+            'connect_color': {
+                'value': self.normalize_color(self.connect_color, '#2c7be5'),
+                'display_name': self.fields['connect_color'].display_name,
+                'help': self.fields['connect_color'].help,
+            },
+            'correct_color': {
+                'value': self.normalize_color(self.correct_color, '#27ae60'),
+                'display_name': self.fields['correct_color'].display_name,
+                'help': self.fields['correct_color'].help,
+            },
+            'wrong_color': {
+                'value': self.normalize_color(self.wrong_color, '#e74c3c'),
+                'display_name': self.fields['wrong_color'].display_name,
+                'help': self.fields['wrong_color'].help,
+            },
+            'answer_key': answer_key,
         }
         template = loader.render_django_template(
             'public/html/connectwithline_studio.html',
@@ -134,7 +332,83 @@ class ConnectWithLineXBlock(XBlock):
         self.display_name = data.get('display_name', self.display_name)
         self.left_column_text = data.get('left_column_text', self.left_column_text)
         self.right_column_text = data.get('right_column_text', self.right_column_text)
+
+        left_items = data.get('left_items')
+        if isinstance(left_items, list):
+            self.left_items = {str(i): {'content': content} for i, content in enumerate(left_items)}
+
+        right_items = data.get('right_items')
+        if isinstance(right_items, list):
+            self.right_items = {str(i): {'content': content} for i, content in enumerate(right_items)}
+
+        correct_connections = data.get('correct_connections')
+        if isinstance(correct_connections, dict):
+            normalized_correct_connections = {}
+            for key, value in correct_connections.items():
+                try:
+                    normalized_correct_connections[str(key)] = int(value)
+                except (TypeError, ValueError):
+                    continue
+            self.correct_connections = normalized_correct_connections
+
+        if data.get('weight') is not None and int(data.get('weight')) >= 0:
+            self.weight = int(data.get('weight'))
+        if data.get('max_attempts') is not None and int(data.get('max_attempts')) >= 0:
+            self.max_attempts = int(data.get('max_attempts'))
+
+        self.connect_color = self.normalize_color(data.get('connect_color'), self.connect_color)
+        self.correct_color = self.normalize_color(data.get('correct_color'), self.correct_color)
+        self.wrong_color = self.normalize_color(data.get('wrong_color'), self.wrong_color)
+
         return {'result': 'success'}
+
+    @XBlock.json_handler
+    def submit_answer(self, data, suffix=''):
+        """
+        Guarda las conexiones enviadas por el estudiante y califica el intento.
+        """
+        if self.max_attempts and self.attempts >= self.max_attempts:
+            return {'result': 'error', 'message': 'No hay más intentos disponibles'}
+
+        connections = data.get('connections', {})
+        if not isinstance(connections, dict):
+            return {'result': 'error', 'message': 'Formato de respuesta inválido'}
+
+        normalized_connections = {}
+        for left_index, right_index in connections.items():
+            try:
+                normalized_connections[str(left_index)] = int(right_index)
+            except (TypeError, ValueError):
+                return {'result': 'error', 'message': 'Formato de respuesta inválido'}
+
+        self.user_connections = normalized_connections
+        self.attempts += 1
+
+        correct_connections = {str(key): int(value) for key, value in self.correct_connections.items()}
+        is_correct = normalized_connections == correct_connections
+        self.score = 1.0 if is_correct else 0.0
+
+        weighted_score = float(self.weight) * self.score
+        self.runtime.publish(self, 'grade', {
+            'value': weighted_score,
+            'max_value': self.weight,
+        })
+
+        return {
+            'result': 'success',
+            'is_correct': is_correct,
+            'score': self.score,
+            'attempts': self.attempts,
+            'max_attempts': self.max_attempts,
+            'connections': self.user_connections,
+            'connection_results': self._evaluate_connections(normalized_connections),
+        }
+
+    def max_score(self):
+        """
+        Return the maximum score possible.
+        """
+        return self.weight if self.has_score else None
 
     @staticmethod
     def workbench_scenarios():

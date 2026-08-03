@@ -104,3 +104,183 @@
 .cmmedu-connectwithline-xblock-studio .cancel-button:hover {
     background-color: #5a6268;
 }
+
+.cmmedu-connectwithline-xblock-studio .table-rows-container {
+    margin: 10px 0 20px 0;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-rows-container h3 {
+    margin: 0 0 10px 0;
+    color: #2c3e50;
+    font-size: 1.1em;
+    font-weight: bold;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-rows-container .tip.setting-help {
+    display: block;
+    margin-bottom: 15px;
+    color: #666;
+    font-style: italic;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    background-color: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row .row-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row .row-content p {
+    margin: 0 0 8px 0;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row .row-content-input {
+    width: 100%;
+    min-height: 60px;
+    padding: 10px;
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+    background-color: #fff;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row .row-content-input:focus {
+    border-color: #0075b4;
+    outline: 0;
+    box-shadow: 0 0 0 2px rgba(0, 117, 180, 0.2);
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row .row-actions {
+    display: flex;
+    align-items: flex-start;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row .remove-row {
+    padding: 8px 12px;
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.15s ease-in-out;
+}
+
+.cmmedu-connectwithline-xblock-studio .table-row .remove-row:hover {
+    background-color: #c82333;
+}
+
+.cmmedu-connectwithline-xblock-studio .add-row-button {
+    padding: 10px 15px;
+    background-color: #28a745;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.15s ease-in-out;
+}
+
+.cmmedu-connectwithline-xblock-studio .add-row-button:hover {
+    background-color: #218838;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-container {
+    margin: 10px 0 20px 0;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-container h3 {
+    margin: 0 0 10px 0;
+    color: #2c3e50;
+    font-size: 1.1em;
+    font-weight: bold;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-container .tip.setting-help {
+    display: block;
+    margin-bottom: 15px;
+    color: #666;
+    font-style: italic;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 12px;
+    background-color: #fff;
+    border: 1px solid #e9ecef;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-label {
+    font-weight: bold;
+    color: #2c3e50;
+    white-space: nowrap;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-preview {
+    color: #495057;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-select {
+    padding: 6px 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    min-width: 220px;
+}
+
+.cmmedu-connectwithline-xblock-studio .answer-key-select:focus {
+    border-color: #0075b4;
+    outline: 0;
+    box-shadow: 0 0 0 2px rgba(0, 117, 180, 0.2);
+}

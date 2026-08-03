@@ -1,20 +1,51 @@
 /* JS for ConnectWithLineXBlock */
-function ConnectWithLineXBlock(runtime, element) {
+function ConnectWithLineXBlock(runtime, element, settings) {
     'use strict';
+
+    settings = settings || {};
 
     var $block = $(element).find('.connectwithline_block');
     var $tablero = $block.find('.cwl-tablero');
     var $canvas = $block.find('.cwl-line-canvas');
+    var $enviarBtn = $block.find('.cwl-enviar-btn');
+    var $limpiarBtn = $block.find('.cwl-limpiar-btn');
+    var $feedback = $block.find('.cwl-submission-feedback');
+    var $resultado = $block.find('.cwl-resultado');
+
+    var handlerUrl = runtime.handlerUrl(element, 'submit_answer');
 
     var stage;
 
     // conexiones activas: { leftIndex: rightIndex }
     var conexiones = {};
 
-    // paleta de colores para diferenciar las lineas
-    var colores = ['#e74c3c', '#2c7be5', '#27ae60', '#f39c12', '#8e44ad', '#16a085'];
+    // resultado por conexion tras calificar: { leftIndex: true/false }
+    var resultadosConexion = settings.connection_results || {};
+
+    var connectColor = settings.connect_color || '#2c7be5';
+    var correctColor = settings.correct_color || '#27ae60';
+    var wrongColor = settings.wrong_color || '#e74c3c';
 
     var seleccionActual = null; // { side: 'left'/'right', index: n }
+    var attempts = settings.attempts || 0;
+    var maxAttempts = settings.max_attempts || 0;
+    var bloqueado = $block.hasClass('cwl-bloqueado');
+
+    // restaurar conexiones guardadas del ultimo intento
+    if (settings.user_connections) {
+        for (var leftKey in settings.user_connections) {
+            if (settings.user_connections.hasOwnProperty(leftKey)) {
+                conexiones[leftKey] = String(settings.user_connections[leftKey]);
+            }
+        }
+    }
+
+    function colorDeConexion(leftIndex) {
+        if (resultadosConexion.hasOwnProperty(leftIndex)) {
+            return resultadosConexion[leftIndex] ? correctColor : wrongColor;
+        }
+        return connectColor;
+    }
 
     function ajustarCanvas() {
         var w = $tablero.outerWidth();
@@ -38,7 +69,6 @@ function ConnectWithLineXBlock(runtime, element) {
     function redibujarLineas() {
         stage.removeAllChildren();
 
-        var i = 0;
         for (var leftIndex in conexiones) {
             if (!conexiones.hasOwnProperty(leftIndex)) continue;
             var rightIndex = conexiones[leftIndex];
@@ -46,30 +76,36 @@ function ConnectWithLineXBlock(runtime, element) {
             var p1 = getPuntoConector('left', leftIndex);
             var p2 = getPuntoConector('right', rightIndex);
 
-            var color = colores[i % colores.length];
-
             var linea = new createjs.Shape();
             linea.graphics
                 .setStrokeStyle(3, 'round')
-                .beginStroke(color)
+                .beginStroke(colorDeConexion(leftIndex))
                 .moveTo(p1.x, p1.y)
                 .lineTo(p2.x, p2.y);
             stage.addChild(linea);
-
-            i++;
         }
 
         stage.update();
     }
 
     function actualizarEstadosVisuales() {
-        $block.find('.cwl-celda').removeClass('cwl-seleccionada cwl-conectada');
+        $block.find('.cwl-celda').removeClass('cwl-seleccionada cwl-conectada')
+            .css('border-color', '')
+            .find('.cwl-conector').css('background-color', '');
 
         for (var leftIndex in conexiones) {
             if (!conexiones.hasOwnProperty(leftIndex)) continue;
             var rightIndex = conexiones[leftIndex];
-            $block.find('.cwl-celda[data-side="left"][data-index="' + leftIndex + '"]').addClass('cwl-conectada');
-            $block.find('.cwl-celda[data-side="right"][data-index="' + rightIndex + '"]').addClass('cwl-conectada');
+            var color = colorDeConexion(leftIndex);
+
+            $block.find('.cwl-celda[data-side="left"][data-index="' + leftIndex + '"]')
+                .addClass('cwl-conectada')
+                .css('border-color', color)
+                .find('.cwl-conector').css('background-color', color);
+            $block.find('.cwl-celda[data-side="right"][data-index="' + rightIndex + '"]')
+                .addClass('cwl-conectada')
+                .css('border-color', color)
+                .find('.cwl-conector').css('background-color', color);
         }
 
         if (seleccionActual) {
@@ -91,6 +127,10 @@ function ConnectWithLineXBlock(runtime, element) {
     }
 
     function manejarClickCelda() {
+        if (bloqueado) {
+            return;
+        }
+
         var $celda = $(this);
         var side = $celda.data('side').toString();
         var index = $celda.data('index').toString();
@@ -125,19 +165,82 @@ function ConnectWithLineXBlock(runtime, element) {
         eliminarConexionesDe('right', rightIndex);
 
         conexiones[leftIndex] = rightIndex;
+        delete resultadosConexion[leftIndex];
 
         seleccionActual = null;
         actualizarEstadosVisuales();
         redibujarLineas();
+    }
 
-        // TO-DO (next steps): persistir `conexiones` via un XBlock JSON handler
-        // en vez de solo mantener el estado en memoria del navegador.
+    function actualizarFeedback() {
+        if (maxAttempts > 0) {
+            var texto = 'Ha realizado ' + attempts + ' de ' + maxAttempts;
+            texto += (maxAttempts === 1) ? ' intento' : ' intentos';
+            $feedback.text(texto);
+        }
+    }
+
+    function bloquearInteraccion() {
+        bloqueado = true;
+        $block.addClass('cwl-bloqueado');
+        $enviarBtn.prop('disabled', true);
+        $limpiarBtn.prop('disabled', true);
+    }
+
+    function enviarRespuesta() {
+        if (bloqueado) {
+            return;
+        }
+
+        $enviarBtn.prop('disabled', true);
+
+        $.ajax({
+            type: 'POST',
+            url: handlerUrl,
+            data: JSON.stringify({ connections: conexiones }),
+            success: function (response) {
+                if (response.result === 'success') {
+                    attempts = response.attempts;
+                    maxAttempts = response.max_attempts;
+                    resultadosConexion = response.connection_results || {};
+
+                    $block.removeClass('correct incorrect unanswered')
+                        .addClass(response.is_correct ? 'correct' : 'incorrect');
+                    $resultado
+                        .css('color', response.is_correct ? correctColor : wrongColor)
+                        .text(response.is_correct ? '¡Correcto!' : 'Incorrecto');
+
+                    actualizarFeedback();
+                    actualizarEstadosVisuales();
+                    redibujarLineas();
+
+                    if (maxAttempts > 0 && attempts >= maxAttempts) {
+                        bloquearInteraccion();
+                    } else {
+                        $enviarBtn.prop('disabled', false);
+                    }
+                } else {
+                    $resultado.removeClass('cwl-correcto cwl-incorrecto').text(response.message || 'Error al enviar');
+                    $enviarBtn.prop('disabled', false);
+                }
+            },
+            error: function () {
+                $resultado.removeClass('cwl-correcto cwl-incorrecto').text('Error al enviar la respuesta');
+                $enviarBtn.prop('disabled', false);
+            }
+        });
     }
 
     $block.find('.cwl-celda').on('click', manejarClickCelda);
 
-    $block.find('.cwl-limpiar-btn').on('click', function () {
+    $enviarBtn.on('click', enviarRespuesta);
+
+    $limpiarBtn.on('click', function () {
+        if (bloqueado) {
+            return;
+        }
         conexiones = {};
+        resultadosConexion = {};
         seleccionActual = null;
         actualizarEstadosVisuales();
         redibujarLineas();
@@ -148,5 +251,11 @@ function ConnectWithLineXBlock(runtime, element) {
         redibujarLineas();
     });
 
+    if (attempts > 0) {
+        $resultado.css('color', (settings.score || 0) >= 1 ? correctColor : wrongColor);
+    }
+
     ajustarCanvas();
+    actualizarEstadosVisuales();
+    redibujarLineas();
 }

@@ -29,6 +29,122 @@
                             value="{{right_column_text.value}}" type="text" />
                     </div>
                 </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="table-rows-container" data-side="left">
+                        <div class="wrapper-comp-setting">
+                            <h3>{{left_items.display_name}}</h3>
+                            <span class="tip setting-help">{{left_items.help}}</span>
+                            <div class="table-rows">
+                                {% for key, item in left_items.value.items %}
+                                <div class="table-row" data-row-id="{{key}}">
+                                    <div class="row-content">
+                                        <p>Elemento {{key}}:</p>
+                                    </div>
+                                    <div class="row-content">
+                                        <textarea class="row-content-input"
+                                            placeholder="Contenido de la celda (HTML permitido)"
+                                            name="content">{{item.content}}</textarea>
+                                    </div>
+                                    <div class="row-actions">
+                                        <button type="button" class="remove-row">Eliminar</button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <button type="button" class="add-row-button" data-side="left">Agregar fila</button>
+                        </div>
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="table-rows-container" data-side="right">
+                        <div class="wrapper-comp-setting">
+                            <h3>{{right_items.display_name}}</h3>
+                            <span class="tip setting-help">{{right_items.help}}</span>
+                            <div class="table-rows">
+                                {% for key, item in right_items.value.items %}
+                                <div class="table-row" data-row-id="{{key}}">
+                                    <div class="row-content">
+                                        <p>Elemento {{key}}:</p>
+                                    </div>
+                                    <div class="row-content">
+                                        <textarea class="row-content-input"
+                                            placeholder="Contenido de la celda (HTML permitido)"
+                                            name="content">{{item.content}}</textarea>
+                                    </div>
+                                    <div class="row-actions">
+                                        <button type="button" class="remove-row">Eliminar</button>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <button type="button" class="add-row-button" data-side="right">Agregar fila</button>
+                        </div>
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="answer-key-container">
+                        <div class="wrapper-comp-setting">
+                            <h3>Respuesta correcta</h3>
+                            <span class="tip setting-help">Seleccione, para cada elemento de la columna izquierda, el elemento de la columna derecha con el que debe conectarse.</span>
+                            <div class="answer-key-rows">
+                                {% for row in answer_key %}
+                                <div class="answer-key-row" data-left-index="{{row.key}}">
+                                    <div class="answer-key-left">
+                                        <span class="answer-key-label">Elemento {{row.key}}:</span>
+                                        <span class="answer-key-preview">{{row.content|striptags|truncatechars:60}}</span>
+                                    </div>
+                                    <select class="answer-key-select" data-correct-right="{{row.correct_right_index}}">
+                                        <option value="">Sin conexión</option>
+                                        {% for rkey, ritem in right_items.value.items %}
+                                        <option value="{{rkey}}">Elemento {{rkey}}: {{ritem.content|striptags|truncatechars:40}}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label" for="connect_color">{{connect_color.display_name}}</label>
+                        <span class="tip setting-help">{{connect_color.help}}</span>
+                        <input class="input setting-input" name="connect_color" id="connect_color"
+                            type="text" maxlength="7" value="{{connect_color.value}}" />
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label" for="correct_color">{{correct_color.display_name}}</label>
+                        <span class="tip setting-help">{{correct_color.help}}</span>
+                        <input class="input setting-input" name="correct_color" id="correct_color"
+                            type="text" maxlength="7" value="{{correct_color.value}}" />
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label" for="wrong_color">{{wrong_color.display_name}}</label>
+                        <span class="tip setting-help">{{wrong_color.help}}</span>
+                        <input class="input setting-input" name="wrong_color" id="wrong_color"
+                            type="text" maxlength="7" value="{{wrong_color.value}}" />
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label" for="weight">{{weight.display_name}}</label>
+                        <span class="tip setting-help">{{weight.help}}</span>
+                        <input class="input setting-input" name="weight" id="weight" type="number" min="0"
+                            value="{{weight.value}}" />
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label" for="max_attempts">{{max_attempts.display_name}}</label>
+                        <span class="tip setting-help">{{max_attempts.help}}</span>
+                        <input class="input setting-input" name="max_attempts" id="max_attempts" type="number"
+                            min="0" value="{{max_attempts.value}}" />
+                    </div>
+                </li>
             </ul>
         </div>
     </div>

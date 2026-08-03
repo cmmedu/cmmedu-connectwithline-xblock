@@ -1,4 +1,4 @@
-<div class="connectwithline_block">
+<div class="connectwithline_block status {{ indicator_class }}{% if no_mas_intentos %} cwl-bloqueado{% endif %}" id="connectwithline_{{ sublocation }}" data-score="{{ score }}">
     <h3 class="cwl-instrucciones">{{ display_name }}</h3>
 
     <div class="cwl-tablero cwl-clearfix">
@@ -8,24 +8,31 @@
         <div class="cwl-columna cwl-col-izq">
             <div class="cwl-titulo-columna">{{ left_column_text }}</div>
             <table class="cwl-tabla-emparejar">
-                <tr><td class="cwl-celda" data-side="left" data-index="0">x = 1,5<span class="cwl-conector"></span></td></tr>
-                <tr><td class="cwl-celda" data-side="left" data-index="1">x = 2,5<span class="cwl-conector"></span></td></tr>
-                <tr><td class="cwl-celda" data-side="left" data-index="2">x = 3,5<span class="cwl-conector"></span></td></tr>
-                <tr><td class="cwl-celda" data-side="left" data-index="3">x = 4,5<span class="cwl-conector"></span></td></tr>
+                {% for key, item in left_items.items %}
+                <tr><td class="cwl-celda" data-side="left" data-index="{{ key }}">{{ item.content|safe }}<span class="cwl-conector"></span></td></tr>
+                {% endfor %}
             </table>
         </div>
 
         <div class="cwl-columna cwl-col-der">
             <div class="cwl-titulo-columna">{{ right_column_text }}</div>
             <table class="cwl-tabla-emparejar">
-                <tr><td class="cwl-celda" data-side="right" data-index="0"><span class="cwl-conector"></span>27</td></tr>
-                <tr><td class="cwl-celda" data-side="right" data-index="1"><span class="cwl-conector"></span>29</td></tr>
-                <tr><td class="cwl-celda" data-side="right" data-index="2"><span class="cwl-conector"></span>23</td></tr>
-                <tr><td class="cwl-celda" data-side="right" data-index="3"><span class="cwl-conector"></span>25</td></tr>
+                {% for key, item in right_items.items %}
+                <tr><td class="cwl-celda" data-side="right" data-index="{{ key }}"><span class="cwl-conector"></span>{{ item.content|safe }}</td></tr>
+                {% endfor %}
             </table>
         </div>
 
     </div>
 
-    <button class="cwl-limpiar-btn">Limpiar conexiones</button>
+    <div class="cwl-submit-box">
+        <button class="cwl-limpiar-btn"{% if no_mas_intentos %} disabled{% endif %}>Limpiar conexiones</button>
+        <button class="cwl-enviar-btn"{% if no_mas_intentos %} disabled{% endif %}>Enviar</button>
+        <span class="cwl-submission-feedback">
+            {% if max_attempts > 0 %}{{ texto_intentos }}{% endif %}
+        </span>
+        <span class="cwl-resultado{% if attempts > 0 %}{% if score >= 1 %} cwl-correcto{% else %} cwl-incorrecto{% endif %}{% endif %}">
+            {% if attempts > 0 %}{% if score >= 1 %}¡Correcto!{% else %}Incorrecto{% endif %}{% endif %}
+        </span>
+    </div>
 </div>
