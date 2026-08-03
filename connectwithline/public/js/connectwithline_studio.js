@@ -6,7 +6,7 @@ function ConnectWithLineXBlockStudio(runtime, element) {
     var $saveButton = $element.find('.save-button');
     var $cancelButton = $element.find('.cancel-button');
     var $errorMessage = $element.find('.xblock-editor-error-message');
-    var $answerKeyRows = $element.find('.answer-key-rows');
+    var $answerKeyGroups = $element.find('.answer-key-groups');
 
     function getRowsContainer(side) {
         return $element.find('.table-rows-container[data-side="' + side + '"] .table-rows');
@@ -41,8 +41,12 @@ function ConnectWithLineXBlockStudio(runtime, element) {
         return html;
     }
 
+    function getAnswerKeyGroups() {
+        return $answerKeyGroups.find('.answer-key-group');
+    }
+
     function refreshAllAnswerKeySelects() {
-        $answerKeyRows.find('.answer-key-select').each(function () {
+        $answerKeyGroups.find('.answer-key-select').each(function () {
             var $select = $(this);
             var currentValue = $select.val();
             $select.html(buildRightOptionsHtml());
@@ -50,29 +54,35 @@ function ConnectWithLineXBlockStudio(runtime, element) {
         });
     }
 
-    function addAnswerKeyRow(leftIndex) {
-        var $row = $(
-            '<div class="answer-key-row" data-left-index="' + leftIndex + '">' +
-                '<div class="answer-key-left">' +
-                    '<span class="answer-key-label">Elemento ' + leftIndex + ':</span>' +
-                    '<span class="answer-key-preview"></span>' +
-                '</div>' +
-                '<select class="answer-key-select">' + buildRightOptionsHtml() + '</select>' +
-            '</div>'
-        );
-        $answerKeyRows.append($row);
+    function buildAnswerKeyRowHtml(leftIndex, previewContent) {
+        return '<div class="answer-key-row" data-left-index="' + leftIndex + '">' +
+            '<div class="answer-key-left">' +
+                '<span class="answer-key-label">Elemento ' + leftIndex + ':</span>' +
+                '<span class="answer-key-preview">' + escapeHtml(truncate(previewContent || '', 60)) + '</span>' +
+            '</div>' +
+            '<select class="answer-key-select">' + buildRightOptionsHtml() + '</select>' +
+        '</div>';
     }
 
-    function removeAnswerKeyRow(leftIndex) {
-        $answerKeyRows.find('.answer-key-row[data-left-index="' + leftIndex + '"]').remove();
-        $answerKeyRows.find('.answer-key-row').each(function (index) {
-            $(this).attr('data-left-index', index);
-            $(this).find('.answer-key-label').text('Elemento ' + index + ':');
+    function addAnswerKeyRowToAllGroups(leftIndex) {
+        getAnswerKeyGroups().each(function () {
+            $(this).find('.answer-key-rows').append(buildAnswerKeyRowHtml(leftIndex, ''));
+        });
+    }
+
+    function removeAnswerKeyRowFromAllGroups(leftIndex) {
+        getAnswerKeyGroups().each(function () {
+            var $group = $(this);
+            $group.find('.answer-key-row[data-left-index="' + leftIndex + '"]').remove();
+            $group.find('.answer-key-row').each(function (index) {
+                $(this).attr('data-left-index', index);
+                $(this).find('.answer-key-label').text('Elemento ' + index + ':');
+            });
         });
     }
 
     function adjustAnswerKeySelectsAfterRightRemoval(removedIndex) {
-        $answerKeyRows.find('.answer-key-select').each(function () {
+        $answerKeyGroups.find('.answer-key-select').each(function () {
             var $select = $(this);
             var currentValue = $select.val();
             var newValue = '';
@@ -92,8 +102,48 @@ function ConnectWithLineXBlockStudio(runtime, element) {
     }
 
     function updateAnswerKeyLeftPreview(leftIndex, content) {
-        $answerKeyRows.find('.answer-key-row[data-left-index="' + leftIndex + '"] .answer-key-preview')
+        $answerKeyGroups.find('.answer-key-row[data-left-index="' + leftIndex + '"] .answer-key-preview')
             .text(truncate(content, 60));
+    }
+
+    function renumberAnswerKeyGroups() {
+        getAnswerKeyGroups().each(function (index) {
+            $(this).find('.answer-key-group-title').text('Combinación ' + (index + 1));
+        });
+    }
+
+    function updateRemoveGroupButtons() {
+        var multipleGroups = getAnswerKeyGroups().length > 1;
+        $answerKeyGroups.find('.remove-group-button').prop('disabled', !multipleGroups);
+    }
+
+    function addGroup() {
+        var rowsHtml = '';
+        getRowsContainer('left').find('.table-row').each(function () {
+            var idx = $(this).attr('data-row-id');
+            var content = $(this).find('.row-content-input').val();
+            rowsHtml += buildAnswerKeyRowHtml(idx, content);
+        });
+
+        var groupHtml =
+            '<div class="answer-key-group">' +
+                '<div class="answer-key-group-header">' +
+                    '<span class="answer-key-group-title"></span>' +
+                    '<button type="button" class="remove-group-button">Eliminar combinación</button>' +
+                '</div>' +
+                '<div class="answer-key-rows">' + rowsHtml + '</div>' +
+            '</div>';
+
+        $answerKeyGroups.append(groupHtml);
+        renumberAnswerKeyGroups();
+        updateRemoveGroupButtons();
+    }
+
+    function removeGroup(event) {
+        event.preventDefault();
+        $(event.target).closest('.answer-key-group').remove();
+        renumberAnswerKeyGroups();
+        updateRemoveGroupButtons();
     }
 
     function addRow(event) {
@@ -114,7 +164,7 @@ function ConnectWithLineXBlockStudio(runtime, element) {
         $rows.append($row);
 
         if (side === 'left') {
-            addAnswerKeyRow(nextIndex);
+            addAnswerKeyRowToAllGroups(nextIndex);
         } else {
             refreshAllAnswerKeySelects();
         }
@@ -130,7 +180,7 @@ function ConnectWithLineXBlockStudio(runtime, element) {
         renumberRows(side);
 
         if (side === 'left') {
-            removeAnswerKeyRow(removedIndex);
+            removeAnswerKeyRowFromAllGroups(removedIndex);
         } else {
             adjustAnswerKeySelectsAfterRightRemoval(removedIndex);
         }
@@ -145,15 +195,19 @@ function ConnectWithLineXBlockStudio(runtime, element) {
     }
 
     function getCorrectConnections() {
-        var correctConnections = {};
-        $answerKeyRows.find('.answer-key-row').each(function () {
-            var leftIndex = $(this).attr('data-left-index');
-            var value = $(this).find('.answer-key-select').val();
-            if (value !== '') {
-                correctConnections[leftIndex] = parseInt(value, 10);
-            }
+        var groups = [];
+        getAnswerKeyGroups().each(function () {
+            var group = {};
+            $(this).find('.answer-key-row').each(function () {
+                var leftIndex = $(this).attr('data-left-index');
+                var value = $(this).find('.answer-key-select').val();
+                if (value !== '') {
+                    group[leftIndex] = parseInt(value, 10);
+                }
+            });
+            groups.push(group);
         });
-        return correctConnections;
+        return groups;
     }
 
     function getFormData() {
@@ -211,14 +265,19 @@ function ConnectWithLineXBlockStudio(runtime, element) {
     }
 
     // inicializar los selects de respuesta correcta con el valor guardado
-    $answerKeyRows.find('.answer-key-select').each(function () {
+    $answerKeyGroups.find('.answer-key-select').each(function () {
         var $select = $(this);
         var correctRight = $select.data('correct-right');
         $select.val(correctRight === '' || correctRight === undefined ? '' : String(correctRight));
     });
+    renumberAnswerKeyGroups();
+    updateRemoveGroupButtons();
 
     $element.find('.add-row-button').on('click', addRow);
     $element.on('click', '.remove-row', removeRow);
+
+    $element.find('.add-group-button').on('click', addGroup);
+    $answerKeyGroups.on('click', '.remove-group-button', removeGroup);
 
     $element.on('input', '.table-rows-container[data-side="left"] .row-content-input', function () {
         var leftIndex = $(this).closest('.table-row').attr('data-row-id');

@@ -25,6 +25,7 @@ function ConnectWithLineXBlock(runtime, element, settings) {
     var connectColor = settings.connect_color || '#2c7be5';
     var correctColor = settings.correct_color || '#27ae60';
     var wrongColor = settings.wrong_color || '#e74c3c';
+    var correctedColor = settings.correctedColor || '#9400a1';
 
     var seleccionActual = null; // { side: 'left'/'right', index: n }
     var attempts = settings.attempts || 0;

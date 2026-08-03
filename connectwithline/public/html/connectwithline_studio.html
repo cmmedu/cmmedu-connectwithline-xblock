@@ -85,23 +85,34 @@
                     <div class="answer-key-container">
                         <div class="wrapper-comp-setting">
                             <h3>Respuesta correcta</h3>
-                            <span class="tip setting-help">Seleccione, para cada elemento de la columna izquierda, el elemento de la columna derecha con el que debe conectarse.</span>
-                            <div class="answer-key-rows">
-                                {% for row in answer_key %}
-                                <div class="answer-key-row" data-left-index="{{row.key}}">
-                                    <div class="answer-key-left">
-                                        <span class="answer-key-label">Elemento {{row.key}}:</span>
-                                        <span class="answer-key-preview">{{row.content|striptags|truncatechars:60}}</span>
+                            <span class="tip setting-help">Seleccione, para cada elemento de la columna izquierda, el elemento de la columna derecha con el que debe conectarse. Agregue más combinaciones si existe más de una forma correcta de conectar los elementos; basta con que el estudiante acierte una.</span>
+                            <div class="answer-key-groups">
+                                {% for group in answer_key_groups %}
+                                <div class="answer-key-group">
+                                    <div class="answer-key-group-header">
+                                        <span class="answer-key-group-title">Combinación {{forloop.counter}}</span>
+                                        <button type="button" class="remove-group-button">Eliminar combinación</button>
                                     </div>
-                                    <select class="answer-key-select" data-correct-right="{{row.correct_right_index}}">
-                                        <option value="">Sin conexión</option>
-                                        {% for rkey, ritem in right_items.value.items %}
-                                        <option value="{{rkey}}">Elemento {{rkey}}: {{ritem.content|striptags|truncatechars:40}}</option>
+                                    <div class="answer-key-rows">
+                                        {% for row in group %}
+                                        <div class="answer-key-row" data-left-index="{{row.key}}">
+                                            <div class="answer-key-left">
+                                                <span class="answer-key-label">Elemento {{row.key}}:</span>
+                                                <span class="answer-key-preview">{{row.content|striptags|truncatechars:60}}</span>
+                                            </div>
+                                            <select class="answer-key-select" data-correct-right="{{row.correct_right_index}}">
+                                                <option value="">Sin conexión</option>
+                                                {% for rkey, ritem in right_items.value.items %}
+                                                <option value="{{rkey}}">Elemento {{rkey}}: {{ritem.content|striptags|truncatechars:40}}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
                                         {% endfor %}
-                                    </select>
+                                    </div>
                                 </div>
                                 {% endfor %}
                             </div>
+                            <button type="button" class="add-group-button">Agregar combinación</button>
                         </div>
                     </div>
                 </li>
@@ -127,6 +138,14 @@
                         <span class="tip setting-help">{{wrong_color.help}}</span>
                         <input class="input setting-input" name="wrong_color" id="wrong_color"
                             type="text" maxlength="7" value="{{wrong_color.value}}" />
+                    </div>
+                </li>                
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label" for="corrected_color">{{corrected_color.display_name}}</label>
+                        <span class="tip setting-help">{{corrected_color.help}}</span>
+                        <input class="input setting-input" name="corrected_color" id="corrected_color"
+                            type="text" maxlength="7" value="{{corrected_color.value}}" />
                     </div>
                 </li>
                 <li class="field comp-setting-entry is-set">

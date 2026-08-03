@@ -7,11 +7,27 @@ import re
 import pkg_resources
 
 from xblock.core import XBlock
-from xblock.fields import String, Scope, Dict, Integer, Float
+from xblock.fields import String, Scope, Dict, Integer, Float, List
 from xblock.fragment import Fragment
 from xblockutils.resources import ResourceLoader
 
 loader = ResourceLoader(__name__)
+
+
+class ConnectionsGroupsList(List):
+    """
+    List field that also accepts a single dict, upgrading it to a one-item list.
+
+    Older instances of this XBlock stored `correct_connections` as a plain dict
+    (a single combination). Reading that legacy value through a plain `List`
+    field raises `TypeError: Value stored in a List must be None or a list`, so
+    this subclass coerces it here, transparently, the first time it's read.
+    """
+
+    def from_json(self, values):
+        if isinstance(values, dict):
+            values = [values]
+        return super(ConnectionsGroupsList, self).from_json(values)
 
 
 @XBlock.needs('i18n')
@@ -83,11 +99,18 @@ class ConnectWithLineXBlock(XBlock):
         default="#e74c3c"
     )
 
-    correct_connections = Dict(
-        display_name="Conexiones correctas",
-        help="Para cada índice de la columna izquierda (0, 1, 2...), el índice de la columna derecha con el que debe conectarse.",
+    corrected_color = String(
+        display_name="Color de conexión corregida (mosrar respuestras)",
+        help="Color de las líneas y celdas para las conexiones incorrectas después de calificar. Formato hexadecimal, por ejemplo #e74c3c.",
         scope=Scope.settings,
-        default={"0": 0, "1": 1, "2": 2, "3": 3}
+        default="#9400a1"
+    )
+
+    correct_connections = ConnectionsGroupsList(
+        display_name="Conexiones correctas",
+        help="Lista de combinaciones válidas. Cada combinación asocia, para cada índice de la columna izquierda, el índice de la columna derecha con el que debe conectarse. Basta con que el estudiante acierte una de las combinaciones.",
+        scope=Scope.settings,
+        default=[{"0": 0, "1": 1, "2": 2, "3": 3}]
     )
 
     user_connections = Dict(
@@ -131,7 +154,7 @@ class ConnectWithLineXBlock(XBlock):
     editable_fields = (
         'display_name', 'left_column_text', 'right_column_text',
         'left_items', 'right_items', 'weight', 'max_attempts',
-        'connect_color', 'correct_color', 'wrong_color',
+        'connect_color', 'correct_color', 'wrong_color', 'corrected_color'
     )
 
     @staticmethod
@@ -144,13 +167,51 @@ class ConnectWithLineXBlock(XBlock):
             return candidate
         return default
 
+    def _get_correct_connections_groups(self):
+        """
+        Devuelve la lista de combinaciones correctas, normalizadas a {str: int}.
+        """
+        groups = []
+        for group in self.correct_connections:
+            if not isinstance(group, dict):
+                continue
+            normalized_group = {}
+            for key, value in group.items():
+                try:
+                    normalized_group[str(key)] = int(value)
+                except (TypeError, ValueError):
+                    continue
+            groups.append(normalized_group)
+        return groups
+
+    def _is_correct(self, connections):
+        """
+        El intento es correcto si coincide exactamente con alguna combinación válida.
+        """
+        return connections in self._get_correct_connections_groups()
+
     def _evaluate_connections(self, connections):
         """
-        Compara las conexiones dadas contra las respuestas correctas, indice por indice.
+        Compara las conexiones dadas contra la combinación correcta más parecida,
+        indice por indice, para poder resaltar cada linea individualmente.
         """
-        correct_connections = {str(key): int(value) for key, value in self.correct_connections.items()}
+        groups = self._get_correct_connections_groups()
+        if not groups:
+            return {left_index: False for left_index in connections}
+
+        best_group = groups[0]
+        best_matches = -1
+        for group in groups:
+            if connections == group:
+                best_group = group
+                break
+            matches = sum(1 for left_index, right_index in connections.items() if group.get(left_index) == right_index)
+            if matches > best_matches:
+                best_matches = matches
+                best_group = group
+
         return {
-            left_index: (left_index in correct_connections and correct_connections[left_index] == right_index)
+            left_index: (best_group.get(left_index) == right_index)
             for left_index, right_index in connections.items()
         }
 
@@ -235,6 +296,7 @@ class ConnectWithLineXBlock(XBlock):
                 'connect_color': self.normalize_color(self.connect_color, '#2c7be5'),
                 'correct_color': self.normalize_color(self.correct_color, '#27ae60'),
                 'wrong_color': self.normalize_color(self.wrong_color, '#e74c3c'),
+                'corrected_color': self.normalize_color(self.corrected_color, '#9400a1')    
             },
         )
         # createjs is not bundled with the block; jQuery is already provided by the LMS.
@@ -245,14 +307,18 @@ class ConnectWithLineXBlock(XBlock):
         """
         Vista de edición en Studio.
         """
-        answer_key = []
-        for key, item in self.left_items.items():
-            right_index = self.correct_connections.get(key)
-            answer_key.append({
-                'key': key,
-                'content': item.get('content', ''),
-                'correct_right_index': right_index if right_index is not None else '',
-            })
+        groups = self._get_correct_connections_groups() or [{}]
+        answer_key_groups = []
+        for group in groups:
+            rows = []
+            for key, item in self.left_items.items():
+                right_index = group.get(key)
+                rows.append({
+                    'key': key,
+                    'content': item.get('content', ''),
+                    'correct_right_index': right_index if right_index is not None else '',
+                })
+            answer_key_groups.append(rows)
 
         studio_context = {
             'display_name': {
@@ -305,7 +371,12 @@ class ConnectWithLineXBlock(XBlock):
                 'display_name': self.fields['wrong_color'].display_name,
                 'help': self.fields['wrong_color'].help,
             },
-            'answer_key': answer_key,
+            'corrected_color': {
+                'value': self.normalize_color(self.corrected_color, '#9400a1'),
+                'display_name': self.fields['corrected_color'].display_name,
+                'help': self.fields['corrected_color'].help,
+            },
+            'answer_key_groups': answer_key_groups,
         }
         template = loader.render_django_template(
             'public/html/connectwithline_studio.html',
@@ -342,14 +413,19 @@ class ConnectWithLineXBlock(XBlock):
             self.right_items = {str(i): {'content': content} for i, content in enumerate(right_items)}
 
         correct_connections = data.get('correct_connections')
-        if isinstance(correct_connections, dict):
-            normalized_correct_connections = {}
-            for key, value in correct_connections.items():
-                try:
-                    normalized_correct_connections[str(key)] = int(value)
-                except (TypeError, ValueError):
+        if isinstance(correct_connections, list):
+            normalized_groups = []
+            for group in correct_connections:
+                if not isinstance(group, dict):
                     continue
-            self.correct_connections = normalized_correct_connections
+                normalized_group = {}
+                for key, value in group.items():
+                    try:
+                        normalized_group[str(key)] = int(value)
+                    except (TypeError, ValueError):
+                        continue
+                normalized_groups.append(normalized_group)
+            self.correct_connections = normalized_groups
 
         if data.get('weight') is not None and int(data.get('weight')) >= 0:
             self.weight = int(data.get('weight'))
@@ -359,6 +435,7 @@ class ConnectWithLineXBlock(XBlock):
         self.connect_color = self.normalize_color(data.get('connect_color'), self.connect_color)
         self.correct_color = self.normalize_color(data.get('correct_color'), self.correct_color)
         self.wrong_color = self.normalize_color(data.get('wrong_color'), self.wrong_color)
+        self.corrected_color = self.normalize_color(data.get('corrected_color'), self.corrected_color)
 
         return {'result': 'success'}
 
@@ -384,8 +461,7 @@ class ConnectWithLineXBlock(XBlock):
         self.user_connections = normalized_connections
         self.attempts += 1
 
-        correct_connections = {str(key): int(value) for key, value in self.correct_connections.items()}
-        is_correct = normalized_connections == correct_connections
+        is_correct = self._is_correct(normalized_connections)
         self.score = 1.0 if is_correct else 0.0
 
         weighted_score = float(self.weight) * self.score
