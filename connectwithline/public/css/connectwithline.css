@@ -138,11 +138,27 @@
 }
 
 .connectwithline_block .cwl-limpiar-btn:disabled,
-.connectwithline_block .cwl-enviar-btn:disabled {
+.connectwithline_block .cwl-enviar-btn:disabled,
+.connectwithline_block .cwl-ver-respuesta-btn:disabled {
     background: #ccc;
     border-color: #ccc;
     color: #777;
     cursor: not-allowed;
+}
+
+.connectwithline_block .cwl-ver-respuesta-btn {
+    padding: 8px 18px;
+    font-size: 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #9400a1;
+    border: 1px solid #9400a1;
+    color: #fff;
+    font-weight: bold;
+}
+
+.connectwithline_block .cwl-ver-respuesta-btn:hover {
+    background: #720079;
 }
 
 .connectwithline_block .cwl-submission-feedback {

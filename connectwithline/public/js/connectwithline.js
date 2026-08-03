@@ -12,7 +12,19 @@ function ConnectWithLineXBlock(runtime, element, settings) {
     var $feedback = $block.find('.cwl-submission-feedback');
     var $resultado = $block.find('.cwl-resultado');
 
-    var handlerUrl = runtime.handlerUrl(element, 'submit_answer');
+    function $verRespuestaBtn() {
+        return $block.find('.cwl-ver-respuesta-btn');
+    }
+
+    function asegurarBotonVerRespuesta() {
+        if ($verRespuestaBtn().length) {
+            return;
+        }
+        $('<button class="cwl-ver-respuesta-btn">Ver respuesta</button>').appendTo($block.find('.cwl-submit-box'));
+    }
+
+    var submitUrl = runtime.handlerUrl(element, 'submit_answer');
+    var correctAnswerUrl = runtime.handlerUrl(element, 'get_correct_answer');
 
     var stage;
 
@@ -25,12 +37,17 @@ function ConnectWithLineXBlock(runtime, element, settings) {
     var connectColor = settings.connect_color || '#2c7be5';
     var correctColor = settings.correct_color || '#27ae60';
     var wrongColor = settings.wrong_color || '#e74c3c';
-    var correctedColor = settings.correctedColor || '#9400a1';
+    var correctedColor = settings.corrected_color || '#9400a1';
+    var showAnswerSetting = settings.show_answer || 'never';
 
     var seleccionActual = null; // { side: 'left'/'right', index: n }
     var attempts = settings.attempts || 0;
     var maxAttempts = settings.max_attempts || 0;
     var bloqueado = $block.hasClass('cwl-bloqueado');
+
+    // respuesta correcta revelada (solo tras pedirla al servidor): { leftIndex: rightIndex }
+    var respuestaRevelada = null;
+    var mostrandoRespuesta = false;
 
     // restaurar conexiones guardadas del ultimo intento
     if (settings.user_connections) {
@@ -67,23 +84,38 @@ function ConnectWithLineXBlock(runtime, element, settings) {
         };
     }
 
+    function dibujarLinea(leftIndex, rightIndex, color, discontinua) {
+        var p1 = getPuntoConector('left', leftIndex);
+        var p2 = getPuntoConector('right', rightIndex);
+
+        var linea = new createjs.Shape();
+        linea.graphics.setStrokeStyle(3, 'round');
+        if (discontinua) {
+            linea.graphics.setStrokeDash([8, 6]);
+        }
+        linea.graphics
+            .beginStroke(color)
+            .moveTo(p1.x, p1.y)
+            .lineTo(p2.x, p2.y);
+        stage.addChild(linea);
+    }
+
     function redibujarLineas() {
+        if (!stage) {
+            return;
+        }
         stage.removeAllChildren();
 
         for (var leftIndex in conexiones) {
             if (!conexiones.hasOwnProperty(leftIndex)) continue;
-            var rightIndex = conexiones[leftIndex];
+            dibujarLinea(leftIndex, conexiones[leftIndex], colorDeConexion(leftIndex), false);
+        }
 
-            var p1 = getPuntoConector('left', leftIndex);
-            var p2 = getPuntoConector('right', rightIndex);
-
-            var linea = new createjs.Shape();
-            linea.graphics
-                .setStrokeStyle(3, 'round')
-                .beginStroke(colorDeConexion(leftIndex))
-                .moveTo(p1.x, p1.y)
-                .lineTo(p2.x, p2.y);
-            stage.addChild(linea);
+        if (mostrandoRespuesta && respuestaRevelada) {
+            for (var respLeftIndex in respuestaRevelada) {
+                if (!respuestaRevelada.hasOwnProperty(respLeftIndex)) continue;
+                dibujarLinea(respLeftIndex, respuestaRevelada[respLeftIndex], correctedColor, true);
+            }
         }
 
         stage.update();
@@ -197,7 +229,7 @@ function ConnectWithLineXBlock(runtime, element, settings) {
 
         $.ajax({
             type: 'POST',
-            url: handlerUrl,
+            url: submitUrl,
             data: JSON.stringify({ connections: conexiones }),
             success: function (response) {
                 if (response.result === 'success') {
@@ -217,6 +249,9 @@ function ConnectWithLineXBlock(runtime, element, settings) {
 
                     if (maxAttempts > 0 && attempts >= maxAttempts) {
                         bloquearInteraccion();
+                        if (!response.is_correct && showAnswerSetting === 'when_attempts_run_out') {
+                            asegurarBotonVerRespuesta();
+                        }
                     } else {
                         $enviarBtn.prop('disabled', false);
                     }
@@ -232,9 +267,50 @@ function ConnectWithLineXBlock(runtime, element, settings) {
         });
     }
 
+    function alternarRespuesta() {
+        if (mostrandoRespuesta) {
+            mostrandoRespuesta = false;
+            $verRespuestaBtn().text('Ver respuesta');
+            redibujarLineas();
+            return;
+        }
+
+        if (respuestaRevelada) {
+            mostrandoRespuesta = true;
+            $verRespuestaBtn().text('Ocultar respuesta');
+            redibujarLineas();
+            return;
+        }
+
+        $verRespuestaBtn().prop('disabled', true);
+
+        $.ajax({
+            type: 'POST',
+            url: correctAnswerUrl,
+            data: JSON.stringify({}),
+            success: function (response) {
+                $verRespuestaBtn().prop('disabled', false);
+                if (response.result === 'success') {
+                    respuestaRevelada = response.connections || {};
+                    mostrandoRespuesta = true;
+                    $verRespuestaBtn().text('Ocultar respuesta');
+                    redibujarLineas();
+                } else {
+                    $resultado.text(response.message || 'No se pudo obtener la respuesta');
+                }
+            },
+            error: function () {
+                $verRespuestaBtn().prop('disabled', false);
+                $resultado.text('Error al obtener la respuesta');
+            }
+        });
+    }
+
     $block.find('.cwl-celda').on('click', manejarClickCelda);
 
     $enviarBtn.on('click', enviarRespuesta);
+
+    $block.on('click', '.cwl-ver-respuesta-btn', alternarRespuesta);
 
     $limpiarBtn.on('click', function () {
         if (bloqueado) {
@@ -256,7 +332,14 @@ function ConnectWithLineXBlock(runtime, element, settings) {
         $resultado.css('color', (settings.score || 0) >= 1 ? correctColor : wrongColor);
     }
 
-    ajustarCanvas();
-    actualizarEstadosVisuales();
-    redibujarLineas();
+    function inicializar() {
+        ajustarCanvas();
+        actualizarEstadosVisuales();
+        redibujarLineas();
+    }
+
+    // se difiere al siguiente ciclo para asegurar que el tablero ya tenga
+    // su tamaño y posicion definitivos (el layout puede no estar listo
+    // todavia en el momento en que el runtime ejecuta este script).
+    setTimeout(inicializar, 0);
 }

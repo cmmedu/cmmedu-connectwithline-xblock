@@ -222,7 +222,9 @@ function ConnectWithLineXBlockStudio(runtime, element) {
             max_attempts: $element.find('#max_attempts').val(),
             connect_color: $element.find('#connect_color').val(),
             correct_color: $element.find('#correct_color').val(),
-            wrong_color: $element.find('#wrong_color').val()
+            wrong_color: $element.find('#wrong_color').val(),
+            corrected_color: $element.find('#corrected_color').val(),
+            show_answer: $element.find('#show_answer').val()
         };
     }
 

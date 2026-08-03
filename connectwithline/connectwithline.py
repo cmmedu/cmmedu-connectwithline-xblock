@@ -113,6 +113,17 @@ class ConnectWithLineXBlock(XBlock):
         default=[{"0": 0, "1": 1, "2": 2, "3": 3}]
     )
 
+    show_answer = String(
+        display_name="Mostrar respuesta",
+        help="Controla cuándo se muestra el botón para revelar la respuesta correcta.",
+        scope=Scope.settings,
+        default="when_attempts_run_out",
+        values=[
+            {"display_name": "Cuando se agotan los intentos", "value": "when_attempts_run_out"},
+            {"display_name": "Nunca", "value": "never"}
+        ]
+    )
+
     user_connections = Dict(
         default={},
         scope=Scope.user_state,
@@ -154,7 +165,8 @@ class ConnectWithLineXBlock(XBlock):
     editable_fields = (
         'display_name', 'left_column_text', 'right_column_text',
         'left_items', 'right_items', 'weight', 'max_attempts',
-        'connect_color', 'correct_color', 'wrong_color', 'corrected_color'
+        'connect_color', 'correct_color', 'wrong_color', 'corrected_color',
+        'show_answer',
     )
 
     @staticmethod
@@ -260,6 +272,12 @@ class ConnectWithLineXBlock(XBlock):
         if self.attempts > 0:
             connection_results = self._evaluate_connections(self.user_connections)
 
+        can_show_answer = (
+            self.show_answer == 'when_attempts_run_out'
+            and no_mas_intentos
+            and self.score < 1.0
+        )
+
         template = loader.render_django_template(
             'public/html/connectwithline.html',
             context={
@@ -275,6 +293,7 @@ class ConnectWithLineXBlock(XBlock):
                 'texto_intentos': texto_intentos,
                 'no_mas_intentos': no_mas_intentos,
                 'indicator_class': indicator_class,
+                'can_show_answer': can_show_answer,
             },
             i18n_service=self.runtime.service(self, 'i18n'),
         )
@@ -296,7 +315,8 @@ class ConnectWithLineXBlock(XBlock):
                 'connect_color': self.normalize_color(self.connect_color, '#2c7be5'),
                 'correct_color': self.normalize_color(self.correct_color, '#27ae60'),
                 'wrong_color': self.normalize_color(self.wrong_color, '#e74c3c'),
-                'corrected_color': self.normalize_color(self.corrected_color, '#9400a1')    
+                'corrected_color': self.normalize_color(self.corrected_color, '#9400a1'),
+                'show_answer': self.show_answer,
             },
         )
         # createjs is not bundled with the block; jQuery is already provided by the LMS.
@@ -376,6 +396,11 @@ class ConnectWithLineXBlock(XBlock):
                 'display_name': self.fields['corrected_color'].display_name,
                 'help': self.fields['corrected_color'].help,
             },
+            'show_answer': {
+                'value': self.show_answer,
+                'display_name': self.fields['show_answer'].display_name,
+                'help': self.fields['show_answer'].help,
+            },
             'answer_key_groups': answer_key_groups,
         }
         template = loader.render_django_template(
@@ -437,6 +462,9 @@ class ConnectWithLineXBlock(XBlock):
         self.wrong_color = self.normalize_color(data.get('wrong_color'), self.wrong_color)
         self.corrected_color = self.normalize_color(data.get('corrected_color'), self.corrected_color)
 
+        if data.get('show_answer') in ('when_attempts_run_out', 'never'):
+            self.show_answer = data.get('show_answer')
+
         return {'result': 'success'}
 
     @XBlock.json_handler
@@ -479,6 +507,20 @@ class ConnectWithLineXBlock(XBlock):
             'connections': self.user_connections,
             'connection_results': self._evaluate_connections(normalized_connections),
         }
+
+    @XBlock.json_handler
+    def get_correct_answer(self, data, suffix=''):
+        """
+        Devuelve una combinación correcta para revelarla al estudiante, solo si
+        ya no le quedan intentos y el ajuste "Mostrar respuesta" lo permite.
+        """
+        no_mas_intentos = bool(self.max_attempts) and self.attempts >= self.max_attempts
+        if self.show_answer != 'when_attempts_run_out' or not no_mas_intentos:
+            return {'result': 'error', 'message': 'La respuesta no está disponible'}
+
+        groups = self._get_correct_connections_groups()
+        connections = groups[0] if groups else {}
+        return {'result': 'success', 'connections': connections}
 
     def max_score(self):
         """

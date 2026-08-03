@@ -34,5 +34,8 @@
         <span class="cwl-resultado{% if attempts > 0 %}{% if score >= 1 %} cwl-correcto{% else %} cwl-incorrecto{% endif %}{% endif %}">
             {% if attempts > 0 %}{% if score >= 1 %}¡Correcto!{% else %}Incorrecto{% endif %}{% endif %}
         </span>
+        {% if can_show_answer %}
+        <button class="cwl-ver-respuesta-btn">Ver respuesta</button>
+        {% endif %}
     </div>
 </div>
