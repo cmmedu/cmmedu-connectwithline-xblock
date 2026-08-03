@@ -42,14 +42,14 @@ class ConnectWithLineXBlock(XBlock):
 
     left_column_text = String(
         display_name="Texto superior columna izquierda",
-        help="Texto que se mostrará en la parte superior de la columna izquierda.",
+        help="Texto que se mostrará en la parte superior de la columna izquierda. El contenido puede incluir HTML.",
         scope=Scope.settings,
         default="Columna I"
     )
 
     right_column_text = String(
         display_name="Texto superior columna derecha",
-        help="Texto que se mostrará en la parte superior de la columna derecha.",
+        help="Texto que se mostrará en la parte superior de la columna derecha. El contenido puede incluir HTML.",
         scope=Scope.settings,
         default="Columna II"
     )

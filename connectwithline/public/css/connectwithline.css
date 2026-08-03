@@ -138,8 +138,7 @@
 }
 
 .connectwithline_block .cwl-limpiar-btn:disabled,
-.connectwithline_block .cwl-enviar-btn:disabled,
-.connectwithline_block .cwl-ver-respuesta-btn:disabled {
+.connectwithline_block .cwl-enviar-btn:disabled {
     background: #ccc;
     border-color: #ccc;
     color: #777;
@@ -147,18 +146,29 @@
 }
 
 .connectwithline_block .cwl-ver-respuesta-btn {
-    padding: 8px 18px;
+    background-color: transparent;
+    background-image: none;
+    color: #0075b4;
     font-size: 14px;
-    border-radius: 6px;
-    cursor: pointer;
-    background: #9400a1;
-    border: 1px solid #9400a1;
-    color: #fff;
     font-weight: bold;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 8px 15px;
+    cursor: pointer;
+    transition: all 0.2s ease;
 }
 
 .connectwithline_block .cwl-ver-respuesta-btn:hover {
-    background: #720079;
+    background-color: transparent;
+    color: #005a8c;
+    border-color: #005a8c;
+}
+
+.connectwithline_block .cwl-ver-respuesta-btn:disabled {
+    background-color: transparent;
+    color: #999;
+    border-color: transparent;
+    cursor: not-allowed;
 }
 
 .connectwithline_block .cwl-submission-feedback {

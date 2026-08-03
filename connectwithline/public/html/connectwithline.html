@@ -6,7 +6,7 @@
         <canvas class="cwl-line-canvas"></canvas>
 
         <div class="cwl-columna cwl-col-izq">
-            <div class="cwl-titulo-columna">{{ left_column_text }}</div>
+            <div class="cwl-titulo-columna">{{ left_column_text|safe }}</div>
             <table class="cwl-tabla-emparejar">
                 {% for key, item in left_items.items %}
                 <tr><td class="cwl-celda" data-side="left" data-index="{{ key }}">{{ item.content|safe }}<span class="cwl-conector"></span></td></tr>
@@ -15,7 +15,7 @@
         </div>
 
         <div class="cwl-columna cwl-col-der">
-            <div class="cwl-titulo-columna">{{ right_column_text }}</div>
+            <div class="cwl-titulo-columna">{{ right_column_text|safe }}</div>
             <table class="cwl-tabla-emparejar">
                 {% for key, item in right_items.items %}
                 <tr><td class="cwl-celda" data-side="right" data-index="{{ key }}"><span class="cwl-conector"></span>{{ item.content|safe }}</td></tr>
