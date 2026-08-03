@@ -1,0 +1,46 @@
+{% load i18n %}
+<div class="editor-with-buttons">
+    <div class="wrapper-comp-settings is-active editor-with-buttons" id="settings-tab">
+        <div class="cmmedu-connectwithline-xblock-studio">
+            <ul class="list-input settings-list">
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label" for="display_name">{{display_name.display_name}}</label>
+                        <span class="tip setting-help">{{display_name.help}}</span>
+                        <input class="input setting-input" name="display_name" id="display_name"
+                            value="{{display_name.value}}" type="text" />
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label"
+                            for="left_column_text">{{left_column_text.display_name}}</label>
+                        <span class="tip setting-help">{{left_column_text.help}}</span>
+                        <input class="input setting-input" name="left_column_text" id="left_column_text"
+                            value="{{left_column_text.value}}" type="text" />
+                    </div>
+                </li>
+                <li class="field comp-setting-entry is-set">
+                    <div class="wrapper-comp-setting">
+                        <label class="label setting-label"
+                            for="right_column_text">{{right_column_text.display_name}}</label>
+                        <span class="tip setting-help">{{right_column_text.help}}</span>
+                        <input class="input setting-input" name="right_column_text" id="right_column_text"
+                            value="{{right_column_text.value}}" type="text" />
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    <div class="xblock-actions">
+        <span class="xblock-editor-error-message"></span>
+        <ul>
+            <li class="action-item">
+                <a href="#" class="button action-primary save-button">{% trans "Save" %}</a>
+            </li>
+            <li class="action-item">
+                <a href="#" class="button cancel-button">{% trans "cancel" %}</a>
+            </li>
+        </ul>
+    </div>
+</div>

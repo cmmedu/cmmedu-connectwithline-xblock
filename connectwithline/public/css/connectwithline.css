@@ -1,1 +1,123 @@
 /* CSS for ConnectWithLineXBlock */
+
+.connectwithline_block * {
+    box-sizing: border-box;
+}
+
+.connectwithline_block {
+    max-width: 800px;
+    margin: 0 auto;
+    position: relative;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #333;
+}
+
+.connectwithline_block .cwl-instrucciones {
+    font-weight: normal;
+    font-size: 15px;
+    color: #555;
+    margin-bottom: 20px;
+}
+
+.connectwithline_block .cwl-tablero {
+    position: relative;
+    width: 100%;
+    min-height: 320px;
+}
+
+.connectwithline_block .cwl-line-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none; /* las lineas no deben bloquear clicks */
+    z-index: 5;
+}
+
+.connectwithline_block .cwl-columna {
+    width: 45%;
+    position: relative;
+    z-index: 2;
+}
+
+.connectwithline_block .cwl-col-izq { float: left; }
+.connectwithline_block .cwl-col-der { float: right; }
+
+.connectwithline_block .cwl-titulo-columna {
+    text-align: center;
+    font-weight: bold;
+    margin-bottom: 10px;
+    font-size: 16px;
+}
+
+.connectwithline_block table.cwl-tabla-emparejar {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 12px;
+}
+
+.connectwithline_block table.cwl-tabla-emparejar td.cwl-celda {
+    border: 2px solid #888;
+    border-radius: 8px;
+    background: #fafafa;
+    padding: 14px 10px;
+    text-align: center;
+    font-size: 18px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    position: relative;
+}
+
+.connectwithline_block table.cwl-tabla-emparejar td.cwl-celda:hover {
+    background: #eef6ff;
+    border-color: #5b9bd5;
+}
+
+.connectwithline_block table.cwl-tabla-emparejar td.cwl-celda.cwl-seleccionada {
+    background: #dceeff;
+    border-color: #2c7be5;
+    transform: scale(1.02);
+}
+
+.connectwithline_block table.cwl-tabla-emparejar td.cwl-celda.cwl-conectada {
+    border-color: #2c7be5;
+}
+
+/* punto conector visual en el borde interno de cada celda */
+.connectwithline_block .cwl-conector {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #888;
+    border: 2px solid #fff;
+    transform: translateY(-50%);
+    z-index: 6;
+}
+
+.connectwithline_block .cwl-col-izq .cwl-conector { right: -7px; }
+.connectwithline_block .cwl-col-der .cwl-conector { left: -7px; }
+
+.connectwithline_block .cwl-celda.cwl-conectada .cwl-conector { background: #2c7be5; }
+
+.connectwithline_block .cwl-limpiar-btn {
+    display: block;
+    margin: 25px auto 0 auto;
+    padding: 8px 18px;
+    font-size: 14px;
+    background: #f2f2f2;
+    border: 1px solid #bbb;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.connectwithline_block .cwl-limpiar-btn:hover {
+    background: #e6e6e6;
+}
+
+.connectwithline_block .cwl-clearfix::after {
+    content: "";
+    display: table;
+    clear: both;
+}

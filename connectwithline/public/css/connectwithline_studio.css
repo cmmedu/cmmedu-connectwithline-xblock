@@ -1,0 +1,106 @@
+.cmmedu-connectwithline-xblock-studio {
+    font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    padding: 20px;
+    background-color: #fff;
+}
+
+.cmmedu-connectwithline-xblock-studio .list-input.settings-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.cmmedu-connectwithline-xblock-studio .wrapper-comp-setting {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.cmmedu-connectwithline-xblock-studio .wrapper-comp-setting .input.setting-input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-top: 8px;
+    font-size: 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cmmedu-connectwithline-xblock-studio .wrapper-comp-setting .input.setting-input:focus {
+    border-color: #0075b4;
+    outline: 0;
+    box-shadow: 0 0 0 2px rgba(0, 117, 180, 0.2);
+}
+
+.cmmedu-connectwithline-xblock-studio .xblock-editor-error-message {
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 4px;
+    display: none;
+}
+
+.cmmedu-connectwithline-xblock-studio .xblock-editor-error-message.success {
+    display: block;
+    background-color: #dff0d8;
+    color: #3c763d;
+    border: 1px solid #d6e9c6;
+}
+
+.cmmedu-connectwithline-xblock-studio .xblock-editor-error-message.error {
+    display: block;
+    background-color: #f2dede;
+    color: #a94442;
+    border: 1px solid #ebccd1;
+}
+
+.cmmedu-connectwithline-xblock-studio .xblock-actions {
+    margin-top: 20px;
+    padding: 15px;
+    background-color: #f8f9fa;
+    border-top: 1px solid #e9ecef;
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    z-index: 100;
+}
+
+.cmmedu-connectwithline-xblock-studio .xblock-actions ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.cmmedu-connectwithline-xblock-studio .action-item {
+    margin: 0;
+}
+
+.cmmedu-connectwithline-xblock-studio .button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background-color 0.2s ease;
+}
+
+.cmmedu-connectwithline-xblock-studio .save-button {
+    background-color: #0075b4;
+    color: white;
+}
+
+.cmmedu-connectwithline-xblock-studio .save-button:hover {
+    background-color: #005a8c;
+}
+
+.cmmedu-connectwithline-xblock-studio .cancel-button {
+    background-color: #6c757d;
+    color: white;
+}
+
+.cmmedu-connectwithline-xblock-studio .cancel-button:hover {
+    background-color: #5a6268;
+}
