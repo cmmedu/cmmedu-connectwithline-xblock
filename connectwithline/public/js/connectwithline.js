@@ -342,4 +342,25 @@ function ConnectWithLineXBlock(runtime, element, settings) {
     // su tamaño y posicion definitivos (el layout puede no estar listo
     // todavia en el momento en que el runtime ejecuta este script).
     setTimeout(inicializar, 0);
+
+    var connectwithline_id = "connectwithline_" + settings.sublocation;
+
+    renderMathForSpecificElements(ordertableid);
+
+    function renderMathForSpecificElements(id) {
+        //console.log("Render mathjax in " + id)
+        console.log("[CMM-CONNECT-WITH-LINE] Render mathjax in " + id)
+        if (typeof MathJax !== "undefined") {
+            var $connlin = $('#' + id);
+            console.log("[CMM-CONNECT-WITH-LINE] encontrado " + $connlin)
+            //console.log($ordtab)
+            if ($connlin.length) {
+                $connlin.find('.cwl-tabla-emparejar').each(function (index, connlinelem) {
+                    MathJax.Hub.Queue(["Typeset", MathJax.Hub, connlinelem]);
+                });
+            }
+        } else {
+            console.warn("[CMM-CONNECT-WITH-LINE] MathJax no está cargado.");
+        }
+    }
 }
