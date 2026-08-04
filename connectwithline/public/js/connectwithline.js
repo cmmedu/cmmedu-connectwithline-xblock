@@ -11,6 +11,7 @@ function ConnectWithLineXBlock(runtime, element, settings) {
     var $limpiarBtn = $block.find('.cwl-limpiar-btn');
     var $feedback = $block.find('.cwl-submission-feedback');
     var $resultado = $block.find('.cwl-resultado');
+    var connectwithline_id = "connectwithline_" + settings.sublocation;
 
     function $verRespuestaBtn() {
         return $block.find('.cwl-ver-respuesta-btn');
@@ -25,6 +26,7 @@ function ConnectWithLineXBlock(runtime, element, settings) {
 
     var submitUrl = runtime.handlerUrl(element, 'submit_answer');
     var correctAnswerUrl = runtime.handlerUrl(element, 'get_correct_answer');
+    var getStateUrl = runtime.handlerUrl(element, 'get_state');
 
     var stage;
 
@@ -306,6 +308,93 @@ function ConnectWithLineXBlock(runtime, element, settings) {
         });
     }
 
+    // Refresca el estado desde el servidor y redibuja el bloque. Necesario
+    // porque al cambiar de pestaña de secuencia dentro de edX el bloque no
+    // se recarga, pero puede haber estado oculto (display:none) mientras el
+    // usuario estaba en otra pestaña, dejando el canvas con medidas erroneas.
+    function refreshStateFromServer() {
+        $.ajax({
+            type: 'POST',
+            url: getStateUrl,
+            data: JSON.stringify({}),
+            success: function (response) {
+                if (!response || response.result !== 'success') {
+                    return;
+                }
+
+                conexiones = {};
+                for (var leftKey in response.user_connections) {
+                    if (response.user_connections.hasOwnProperty(leftKey)) {
+                        conexiones[leftKey] = String(response.user_connections[leftKey]);
+                    }
+                }
+
+                resultadosConexion = response.connection_results || {};
+                attempts = response.attempts || 0;
+                maxAttempts = response.max_attempts || 0;
+                seleccionActual = null;
+                respuestaRevelada = null;
+                mostrandoRespuesta = false;
+
+                $resultado.removeClass('cwl-correcto cwl-incorrecto');
+                if (attempts > 0) {
+                    var esCorrecto = (response.score || 0) >= 1;
+                    $resultado.addClass(esCorrecto ? 'cwl-correcto' : 'cwl-incorrecto')
+                        .text(esCorrecto ? '¡Correcto!' : 'Incorrecto');
+                } else {
+                    $resultado.text('');
+                }
+
+                actualizarFeedback();
+
+                if (response.no_mas_intentos) {
+                    bloquearInteraccion();
+                } else {
+                    bloqueado = false;
+                    $block.removeClass('cwl-bloqueado');
+                    $enviarBtn.prop('disabled', false);
+                    $limpiarBtn.prop('disabled', false);
+                }
+
+                if (response.can_show_answer) {
+                    asegurarBotonVerRespuesta();
+                } else {
+                    $verRespuestaBtn().remove();
+                }
+                $verRespuestaBtn().text('Ver respuesta').prop('disabled', false);
+
+                ajustarCanvas();
+                actualizarEstadosVisuales();
+                redibujarLineas();
+
+                renderMathForSpecificElements(connectwithline_id);
+            },
+            error: function () {
+                console.error('[CMM-CONNECT-WITH-LINE] Error al refrescar el estado para ' + settings.sublocation);
+            }
+        });
+    }
+
+    // Detecta clicks en las pestañas de navegación de secuencia de edX
+    // (las tabs de la unidad, no las pestañas del navegador).
+    var sequenceTabHandler = function (event) {
+        var $clickedElement = $(event.target);
+        var isSequenceTab = $clickedElement.closest('#sequence-list').length > 0 &&
+            $clickedElement.hasClass('nav-item');
+
+        if (isSequenceTab) {
+            setTimeout(refreshStateFromServer, 300);
+        }
+    };
+
+    // Evento disparado por la navegación de secuencia de edX al cambiar de pestaña.
+    var sequenceChangeHandler = function () {
+        setTimeout(refreshStateFromServer, 300);
+    };
+
+    $(document).on('click', '#sequence-list .nav-item', sequenceTabHandler);
+    $(element).on('sequence:change', sequenceChangeHandler);
+
     $block.find('.cwl-celda').on('click', manejarClickCelda);
 
     $enviarBtn.on('click', enviarRespuesta);
@@ -343,10 +432,6 @@ function ConnectWithLineXBlock(runtime, element, settings) {
     // todavia en el momento en que el runtime ejecuta este script).
     setTimeout(inicializar, 0);
 
-    var connectwithline_id = "connectwithline_" + settings.sublocation;
-
-    renderMathForSpecificElements(ordertableid);
-
     function renderMathForSpecificElements(id) {
         //console.log("Render mathjax in " + id)
         console.log("[CMM-CONNECT-WITH-LINE] Render mathjax in " + id)
@@ -363,4 +448,8 @@ function ConnectWithLineXBlock(runtime, element, settings) {
             console.warn("[CMM-CONNECT-WITH-LINE] MathJax no está cargado.");
         }
     }
+
+    renderMathForSpecificElements(connectwithline_id);
+
+
 }

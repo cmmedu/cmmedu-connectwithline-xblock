@@ -509,6 +509,42 @@ class ConnectWithLineXBlock(XBlock):
         }
 
     @XBlock.json_handler
+    def get_state(self, data, suffix=''):
+        """
+        Devuelve el estado actual del estudiante para refrescar la interfaz sin
+        recargar la página, por ejemplo al cambiar de pestaña de secuencia
+        dentro de la misma unidad de edX.
+        """
+        no_mas_intentos = bool(self.max_attempts) and self.attempts >= self.max_attempts
+
+        texto_intentos = ''
+        if self.max_attempts and self.max_attempts > 0:
+            texto_intentos = "Ha realizado " + str(self.attempts) + " de " + str(self.max_attempts)
+            texto_intentos += " intento" if self.max_attempts == 1 else " intentos"
+
+        connection_results = {}
+        if self.attempts > 0:
+            connection_results = self._evaluate_connections(self.user_connections)
+
+        can_show_answer = (
+            self.show_answer == 'when_attempts_run_out'
+            and no_mas_intentos
+            and self.score < 1.0
+        )
+
+        return {
+            'result': 'success',
+            'user_connections': self.user_connections,
+            'connection_results': connection_results,
+            'score': self.score,
+            'attempts': self.attempts,
+            'max_attempts': self.max_attempts,
+            'no_mas_intentos': no_mas_intentos,
+            'texto_intentos': texto_intentos,
+            'can_show_answer': can_show_answer,
+        }
+
+    @XBlock.json_handler
     def get_correct_answer(self, data, suffix=''):
         """
         Devuelve una combinación correcta para revelarla al estudiante, solo si
