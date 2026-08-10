@@ -1,6 +1,8 @@
 <div class="connectwithline_block status {{ indicator_class }}{% if no_mas_intentos %} cwl-bloqueado{% endif %}"
     id="connectwithline_{{ sublocation }}" data-score="{{ score }}">
     <h3 class="cwl-instrucciones">{{ display_name }}</h3>
+    <!-- Elemento oculto solo para integracion con Eol Conditional (clases unanswered/correct/incorrect) -->
+    <div class="status {{ indicator_class }}" id="status_{{ sublocation }}" aria-hidden="true"></div>
 
     <div class="cwl-tablero cwl-clearfix">
 
@@ -23,8 +25,7 @@
             <table class="cwl-tabla-emparejar">
                 {% for key, item in right_items.items %}
                 <tr>
-                    <td class="cwl-celda" data-side="right" data-index="{{ key }}"><span class="cwl-conector"></span>{{
-                        item.content|safe }}</td>
+                    <td class="cwl-celda" data-side="right" data-index="{{ key }}"><span class="cwl-conector"></span>{{ item.content|safe }}</td>
                 </tr>
                 {% endfor %}
             </table>
@@ -33,8 +34,7 @@
     </div>
     <div><button class="cwl-limpiar-btn" {% if no_mas_intentos %} disabled{% endif %}>Limpiar conexiones</button></div>
     <div class="cwl-submit-box">
-        <button class="cwl-enviar-btn Submit submit" aria-describedby="status_{{ sublocation }}" {% if no_mas_intentos
-            %} disabled{% endif %}>Enviar</button>
+        <button class="cwl-enviar-btn Submit submit" aria-describedby="status_{{ sublocation }}" {% if no_mas_intentos %} disabled{% endif %}>Enviar</button>
         <span class="cwl-submission-feedback">
             {% if max_attempts > 0 %}{{ texto_intentos }}{% endif %}
         </span>

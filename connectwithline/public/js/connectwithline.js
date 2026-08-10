@@ -11,6 +11,8 @@ function ConnectWithLineXBlock(runtime, element, settings) {
     var $limpiarBtn = $block.find('.cwl-limpiar-btn');
     var $feedback = $block.find('.cwl-submission-feedback');
     var $resultado = $block.find('.cwl-resultado');
+    // Elemento oculto usado solo para integracion con Eol Conditional.
+    var $statusDiv = $block.find('.status');
     var connectwithline_id = "connectwithline_" + settings.sublocation;
 
     function $verRespuestaBtn() {
@@ -241,6 +243,8 @@ function ConnectWithLineXBlock(runtime, element, settings) {
 
                     $block.removeClass('correct incorrect unanswered')
                         .addClass(response.is_correct ? 'correct' : 'incorrect');
+                    $statusDiv.removeClass('correct incorrect unanswered')
+                        .addClass(response.is_correct ? 'correct' : 'incorrect');
                     $resultado
                         .css('color', response.is_correct ? correctColor : wrongColor)
                         .text(response.is_correct ? '¡Correcto!' : 'Incorrecto');
@@ -337,12 +341,18 @@ function ConnectWithLineXBlock(runtime, element, settings) {
                 mostrandoRespuesta = false;
 
                 $resultado.removeClass('cwl-correcto cwl-incorrecto');
+                $block.removeClass('correct incorrect unanswered');
+                $statusDiv.removeClass('correct incorrect unanswered');
                 if (attempts > 0) {
                     var esCorrecto = (response.score || 0) >= 1;
                     $resultado.addClass(esCorrecto ? 'cwl-correcto' : 'cwl-incorrecto')
                         .text(esCorrecto ? '¡Correcto!' : 'Incorrecto');
+                    $block.addClass(esCorrecto ? 'correct' : 'incorrect');
+                    $statusDiv.addClass(esCorrecto ? 'correct' : 'incorrect');
                 } else {
                     $resultado.text('');
+                    $block.addClass('unanswered');
+                    $statusDiv.addClass('unanswered');
                 }
 
                 actualizarFeedback();
