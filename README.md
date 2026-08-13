@@ -1,5 +1,7 @@
 # CMM Connect with Line XBlock
 
+![coverage](coverage-badge.svg)
+
 [Leer en Español](README_ES.md)
 
 CMM Connect with Line XBlock is an educational tool designed to integrate into [edX courses](https://www.edx.org/). It lets students do the classic matching activity: connect related items between two columns by drawing a line between them, which is useful for assessing their understanding of relationships, definitions, causes/effects, or any pair of related concepts.
