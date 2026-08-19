@@ -7,7 +7,7 @@ import unittest
 
 from mock import Mock
 
-from opaque_keys.edx.locations import SlashSeparatedCourseKey
+from opaque_keys.edx.locator import CourseLocator
 from xblock.field_data import DictFieldData
 
 from .connectwithline import ConnectionsGroupsList, ConnectWithLineXBlock
@@ -80,7 +80,7 @@ class TestConnectWithLineLogicStatic(unittest.TestCase):
 
     @classmethod
     def make_an_xblock(cls, **kw):
-        course_id = SlashSeparatedCourseKey('foo', 'bar', 'baz')
+        course_id = CourseLocator('foo', 'bar', 'baz')
         runtime = Mock(
             course_id=course_id,
             service=Mock(return_value=Mock(_catalog={})),
@@ -160,7 +160,7 @@ class TestConnectWithLineHandlers(unittest.TestCase):
 
     @classmethod
     def make_an_xblock(cls, **kw):
-        course_id = SlashSeparatedCourseKey('foo', 'bar', 'baz')
+        course_id = CourseLocator('foo', 'bar', 'baz')
         runtime = Mock(
             course_id=course_id,
             service=Mock(return_value=Mock(_catalog={})),
@@ -449,7 +449,7 @@ class TestConnectWithLineDefaults(unittest.TestCase):
 
     @classmethod
     def make_an_xblock(cls, **kw):
-        course_id = SlashSeparatedCourseKey('foo', 'bar', 'baz')
+        course_id = CourseLocator('foo', 'bar', 'baz')
         runtime = Mock(
             course_id=course_id,
             service=Mock(return_value=Mock(_catalog={})),
