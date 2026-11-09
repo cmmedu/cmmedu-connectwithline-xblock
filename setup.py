@@ -25,7 +25,7 @@ def package_data(pkg, roots):
 
 setup(
     name='connectwithline-xblock',
-    version='0.1',
+    version='1.0.0',
     description='XBlock to connect related items with a line',
     license='MIT',
     classifiers=[

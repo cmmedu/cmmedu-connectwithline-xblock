@@ -22,13 +22,6 @@ controls or pins in its own `setup.py`.
 | `No request passed to the backend, unable to rate-limit:UserWarning` | edx-platform auth backend | Rate-limiting is skipped because no request object was passed | Deliberate: test user logins aren't throttled on purpose |
 | `xblock.exceptions.FieldDataDeprecationWarning` | XBlock runtime | Field data deprecation | Fixing requires a major, low-priority refactor of field data access across the block |
 
-## Fixed instead of suppressed
-
-- **`SlashSeparatedCourseKey is deprecated! Please use locator.CourseLocator`** (43 occurrences
-  across the three `make_an_xblock`-style helpers at `connectwithline/tests.py:83`, `:163`,
-  `:452`) — this *was* our own code. Fixed by switching the import to
-  `opaque_keys.edx.locator.CourseLocator`, which has the same `(org, course, run)` constructor
-  signature, instead of adding an ignore rule.
 
 ## If you see a new warning
 
